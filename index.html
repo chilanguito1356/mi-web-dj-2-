@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VirtualDJ AI Stems Studio</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="vdj-shell">
+    <!-- BARRA SUPERIOR -->
+        <header class="vdj-topbar">
+      <div class="vdj-brand">
+        <span class="badge-a">A</span>
+        <span class="title-txt">DECK A • STEMS AI</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex:1; justify-content:center; max-width:65%;">
+        <div id="statusText" class="status-lcd" style="max-width:none; flex:1;">Listo. Carga una pista en Deck A o B</div>
+        <input type="text" id="colabUrlInput" placeholder="Pega URL de Colab aquí..." title="Pega el enlace .trycloudflare.com y presiona Enter"
+               style="background:#0f172a; color:#38bdf8; border:1px solid #0284c7; border-radius:3px; padding:3px 8px; font-size:11px; font-family:monospace; width:210px;"
+               onchange="localStorage.setItem('colab_url', this.value.trim().replace(/\/$/, '')); location.reload();">
+      </div>
+      <div class="vdj-brand-right">
+        <span class="vdj-logo">VIRTUAL<b>DJ</b> AI</span>
+        <span class="badge-b">B</span>
+      </div>
+    </header>
+
+
+    <!-- VISUALIZADOR DE ONDA / FRECUENCIAS -->
+    <div class="vdj-waveform-bar">
+      <canvas id="hzCanvas" width="1200" height="50"></canvas>
+      <div class="hz-labels">
+        <span>SUB 60Hz</span>
+        <span>BASS 250Hz</span>
+        <span>MID 1kHz</span>
+        <span>HIGH 4kHz</span>
+        <span>AIR 16kHz</span>
+      </div>
+      <!-- BARRAS DE POSICIÓN: clic o arrastra para adelantar / atrasar -->
+      <div class="seek-lanes">
+        <div class="seek-lane vacio" id="laneA">
+          <span class="seek-tag tag-a">A</span>
+          <canvas id="seekA" title="Clic o arrastra para adelantar / atrasar"></canvas>
+          <span class="seek-time" id="timeA">00:00 / 00:00</span>
+        </div>
+        <div class="seek-lane vacio" id="laneB">
+          <span class="seek-tag tag-b">B</span>
+          <canvas id="seekB" title="Clic o arrastra para adelantar / atrasar"></canvas>
+          <span class="seek-time" id="timeB">00:00 / 00:00</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- MESA PRINCIPAL: DECK A | MIXER | DECK B -->
+    <main class="vdj-booth">
+      <!-- DECK A -->
+      <section class="vdj-deck">
+        <div class="deck-header header-a">
+          <strong id="labelA">Sin pista cargada</strong>
+          <span class="tag-ia">DEMUCS IA</span>
+        </div>
+        <div class="deck-body">
+          <div class="platter-col">
+            <div id="jogA" class="jog-wheel jog-a" title="Clic o arrastra un audio aquí">
+              <div class="jog-ring">
+                <div class="jog-marker"></div>
+                <div class="jog-center">DECK<br>A</div>
+              </div>
+            </div>
+            <input type="file" id="fileA" accept="audio/*,video/*,.mp3,.mp4,.m4a,.wav,.mkv,.webm">
+          </div>
+          <div class="controls-col">
+            <label class="mode-switch">
+              <input type="checkbox" id="sepModeA" checked>
+              <span>Separar Voz con IA (Stems)</span>
+            </label>
+            <div class="stem-lcd-box">
+              <div id="stemProgressLabel">Esperando pista...</div>
+              <div class="progress-track">
+                <div id="stemProgressFill"></div>
+              </div>
+            </div>
+            <div class="transport">
+              <button type="button" id="playA" class="btn-play-a" disabled>▶ PLAY / PAUSE</button>
+              <button type="button" id="stopA" disabled>■ STOP</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MIXER CENTRAL -->
+      <section class="vdj-mixer">
+        <div class="vocal-box disabled-panel" id="vocalPanelA">
+          <div class="panel-title">CONTROL DE VOZ (DECK A)</div>
+          <div class="vocal-row">
+            <button type="button" id="muteVocalBtn" class="mute-btn active">VOZ ON</button>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <input type="range" id="vocalVol" min="0" max="1" step="0.01" value="1">
+              <span id="vocalPct" class="ch-pct">100%</span>
+            </div>
+          </div>
+          <div class="presets">
+            <button type="button" onclick="setVocalLevel(0)">0% Inst</button>
+            <button type="button" onclick="setVocalLevel(0.25)">25%</button>
+            <button type="button" onclick="setVocalLevel(0.5)">50%</button>
+            <button type="button" onclick="setVocalLevel(1)">100%</button>
+          </div>
+        </div>
+
+        <div class="mixer-middle">
+          <!-- CANAL A CON BOTONES + Y - -->
+          <div class="channel-strip">
+            <span class="ch-label">CH A</span>
+            <button type="button" class="vol-step-btn btn-vol-a" onclick="ajustarVolumen('A', 0.05)">+</button>
+            <div class="v-fader-wrap">
+              <input type="range" id="volA" class="v-fader fader-a" min="0" max="1" step="0.01" value="1">
+            </div>
+            <button type="button" class="vol-step-btn btn-vol-a" onclick="ajustarVolumen('A', -0.05)">-</button>
+            <span id="volPctA" class="ch-pct">100%</span>
+          </div>
+
+          <!-- ECUALIZADOR MASTER -->
+          <div class="eq-panel">
+            <div class="panel-title">MASTER EQ</div>
+            <div>
+              <div class="eq-head"><span>HIGH (4kHz)</span></div>
+              <input type="range" id="highEq" min="-12" max="12" step="1" value="0">
+            </div>
+            <div>
+              <div class="eq-head"><span>MID (1kHz)</span></div>
+              <input type="range" id="midEq" min="-12" max="12" step="1" value="0">
+            </div>
+            <div>
+              <div class="eq-head"><span>LOW (250Hz)</span></div>
+              <input type="range" id="lowEq" min="-12" max="12" step="1" value="0">
+            </div>
+          </div>
+
+          <!-- CANAL B CON BOTONES + Y - -->
+          <div class="channel-strip">
+            <span class="ch-label">CH B</span>
+            <button type="button" class="vol-step-btn btn-vol-b" onclick="ajustarVolumen('B', 0.05)">+</button>
+            <div class="v-fader-wrap">
+              <input type="range" id="volB" class="v-fader fader-b" min="0" max="1" step="0.01" value="1">
+            </div>
+            <button type="button" class="vol-step-btn btn-vol-b" onclick="ajustarVolumen('B', -0.05)">-</button>
+            <span id="volPctB" class="ch-pct">100%</span>
+          </div>
+        </div>
+
+        <div class="crossfader-box">
+          <div class="panel-title">CROSSFADER</div>
+          <input type="range" id="crossfader" min="0" max="1" step="0.01" value="0.5">
+          <div class="cf-labels">
+            <span>DECK A</span>
+            <span>MIX</span>
+            <span>DECK B</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- DECK B -->
+      <section class="vdj-deck">
+        <div class="deck-header header-b">
+          <strong id="labelB">Sin pista cargada</strong>
+          <span class="tag-fast">DIRECT AUDIO</span>
+        </div>
+        <div class="deck-body">
+          <div class="platter-col">
+            <div id="jogB" class="jog-wheel jog-b" title="Clic o arrastra un audio aquí">
+              <div class="jog-ring">
+                <div class="jog-marker"></div>
+                <div class="jog-center">DECK<br>B</div>
+              </div>
+            </div>
+            <input type="file" id="fileB" accept="audio/*,video/*,.mp3,.mp4,.m4a,.wav,.mkv,.webm">
+          </div>
+          <div class="controls-col">
+            <div class="lcd-info-b">
+              <strong>Reproducción Directa</strong>
+              <small>Carga cualquier pista rápida sin separación IA para mezclar al instante.</small>
+            </div>
+            <div class="transport">
+              <button type="button" id="playB" class="btn-play-b" disabled>▶ PLAY / PAUSE</button>
+              <button type="button" id="stopB" disabled>■ STOP</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
